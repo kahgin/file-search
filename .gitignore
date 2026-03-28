@@ -1,0 +1,6 @@
+app
+CMakeFiles/
+CMakeCache.txt
+cmake-build-*/
+
+index.txt

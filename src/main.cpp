@@ -1,12 +1,12 @@
+#include <filesystem>
+#include <fstream>
+#include <iostream>
+#include <sstream>
+
 #include "core/file_walker.h"
 #include "core/indexer.h"
-#include <fstream>
-#include <sstream>
-#include <iostream>
-#include <filesystem>
 
-int main(int argc, char *argv[])
-{
+int main(int argc, char* argv[]) {
   std::string path = "./test_data";
   std::string query = "report";
 
@@ -18,30 +18,27 @@ int main(int argc, char *argv[])
   FileWalker walker;
   Indexer indexer;
 
-  if (std::filesystem::exists("index.txt"))
-  {
+  // Load existing index or create a new one
+  if (std::filesystem::exists("index.txt")) {
     indexer.load("index.txt");
-  }
-  else
-  {
+  } else {
     auto files = walker.walk(path);
 
-    for (const auto &file : files)
-    {
+    for (const auto& file : files) {
       std::ifstream in(file);
       std::stringstream buffer;
       buffer << in.rdbuf();
       std::string content = buffer.str();
       indexer.add(file, content);
     }
-
-    auto results = indexer.search(query);
-
-    for (const auto &result : results)
-    {
-      std::cout << result << std::endl;
-    }
     indexer.save("index.txt");
+  }
+
+  // Search for the query and print results
+  auto results = indexer.search(query);
+
+  for (const auto& result : results) {
+    std::cout << result << std::endl;
   }
 
   return 0;

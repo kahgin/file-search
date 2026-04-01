@@ -1,9 +1,8 @@
 #pragma once
-#include <vector>
 #include <string>
+#include <vector>
 
-class FileWalker
-{
-public:
-    std::vector<std::string> walk(const std::string& path);
+class FileWalker {
+ public:
+  std::vector<std::string> walk(const std::string& path);
 };

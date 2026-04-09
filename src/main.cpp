@@ -5,6 +5,7 @@
 
 #include "core/file_walker.h"
 #include "core/indexer.h"
+#include "core/metadata.h"
 
 int main(int argc, char* argv[]) {
   std::string path = "./test_data";
@@ -17,21 +18,30 @@ int main(int argc, char* argv[]) {
 
   FileWalker walker;
   Indexer indexer;
+  Metadata meta;
 
-  // Load existing index or create a new one
-  if (std::filesystem::exists("index.txt")) {
-    indexer.load("index.txt");
-  } else {
-    auto files = walker.walk(path);
+  auto files = walker.walk(path);
 
+  bool has_index = std::filesystem::exists("index.txt");
+  bool has_meta = std::filesystem::exists("meta.txt");
+
+  if (has_meta)
+    meta.load("meta.txt");
+
+  bool changed = !has_index || !has_meta || meta.is_changed(files);
+
+  if (changed) {
     for (const auto& file : files) {
       std::ifstream in(file);
-      std::stringstream buffer;
-      buffer << in.rdbuf();
-      std::string content = buffer.str();
-      indexer.add(file, content);
+      indexer.add(file, std::string(std::istreambuf_iterator<char>(in), {}));
     }
     indexer.save("index.txt");
+    meta.scan(files);
+    meta.save("meta.txt");
+    std::cout << (has_index ? "CHANGED\n" : "FIRST RUN\n");
+  } else {
+    indexer.load("index.txt");
+    std::cout << "NO CHANGE\n";
   }
 
   // Search for the query and print results

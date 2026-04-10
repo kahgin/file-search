@@ -1,6 +1,10 @@
 app
+build/
+test_data/
+
 CMakeFiles/
 CMakeCache.txt
 cmake-build-*/
 
 index.txt
+meta.txt

@@ -47,9 +47,8 @@ int main(int argc, char* argv[]) {
   // Search for the query and print results
   auto results = indexer.search(query);
 
-  for (const auto& result : results) {
-    std::cout << result << std::endl;
-  }
+  for (size_t i = 0; i < results.size(); i++)
+    std::cout << i + 1 << ". " << results[i].first << " (" << results[i].second << ")\n";
 
   return 0;
 }

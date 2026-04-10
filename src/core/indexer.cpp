@@ -6,27 +6,32 @@
 #include <sstream>
 
 void Indexer::add(const std::string& file, const std::string& content) {
-  std::stringstream ss(content);
-  std::string word;
-
-  while (ss >> word) {
-    std::transform(word.begin(), word.end(), word.begin(), ::tolower);
-    word.erase(std::remove_if(word.begin(), word.end(), ::ispunct), word.end());
-
-    auto& files = index[word];
-
-    if (std::find(files.begin(), files.end(), file) == files.end()) {
-      index[word].push_back(file);
-    }
+  for (const auto& word : tokenize(content)) {
+    index[word][file]++;
   }
-};
+}
 
-std::vector<std::string> Indexer::search(const std::string& word) {
-  if (index.find(word) != index.end()) {
-    return index[word];
-  }
-  return {};
-};
+std::vector<std::pair<std::string, int>> Indexer::search(const std::string& word) const {
+  // normalize
+  std::string normalized = word;
+  std::transform(normalized.begin(), normalized.end(), normalized.begin(), ::tolower);
+  normalized.erase(std::remove_if(normalized.begin(), normalized.end(),
+                                  [](unsigned char c) { return !std::isalnum(c); }),
+                   normalized.end());
+
+  auto it = index.find(normalized);
+  if (it == index.end())
+    return {};
+
+  std::vector<std::pair<std::string, int>> ranked(it->second.begin(), it->second.end());
+  std::sort(ranked.begin(), ranked.end(),
+            [](const auto& a, const auto& b) { return a.second > b.second; });
+
+  std::vector<std::pair<std::string, int>> results;
+  for (const auto& [file, count] : ranked)
+    results.push_back({file, count});
+  return results;
+}
 
 void Indexer::save(const std::string& filepath) const {
   std::ofstream out(filepath);
@@ -34,8 +39,8 @@ void Indexer::save(const std::string& filepath) const {
   for (const auto& pair : index) {
     out << pair.first;
 
-    for (const auto& file : pair.second) {
-      out << "|" << file;
+    for (const auto& [file, count] : pair.second) {
+      out << "|" << file << ":" << count;
     }
     out << "\n";
   }
@@ -51,10 +56,33 @@ void Indexer::load(const std::string& filepath) {
     std::stringstream ss(line);
     std::string word;
     std::getline(ss, word, '|');
-    std::string file;
 
-    while (std::getline(ss, file, '|')) {
-      index[word].push_back(file);
+    std::string entry;
+    while (std::getline(ss, entry, '|')) {
+      if (entry.empty())
+        continue;
+      auto colon = entry.find(':');
+      if (colon == std::string::npos)
+        continue;
+      index[word][entry.substr(0, colon)] = std::stoi(entry.substr(colon + 1));
     }
   }
+}
+
+std::vector<std::string> Indexer::tokenize(const std::string& content) const {
+  std::vector<std::string> tokens;
+  std::stringstream ss(content);
+  std::string word;
+
+  while (ss >> word) {
+    std::transform(word.begin(), word.end(), word.begin(), ::tolower);
+    word.erase(
+        std::remove_if(word.begin(), word.end(), [](unsigned char c) { return !std::isalnum(c); }),
+        word.end());
+
+    if (!word.empty())
+      tokens.push_back(word);
+  }
+
+  return tokens;
 }

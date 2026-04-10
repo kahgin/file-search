@@ -2,6 +2,8 @@
 #include <fstream>
 #include <iostream>
 #include <sstream>
+#include <map>
+#include <algorithm>
 
 #include "core/file_walker.h"
 #include "core/indexer.h"
@@ -9,12 +11,15 @@
 
 int main(int argc, char* argv[]) {
   std::string path = "./test_data";
-  std::string query = "report";
+  std::string query;
 
   if (argc > 1)
     path = argv[1];
-  if (argc > 2)
-    query = argv[2];
+  for (int i = 2; i < argc; i++) {
+    if (i > 2)
+      query += " ";
+    query += argv[i];
+  }
 
   FileWalker walker;
   Indexer indexer;
@@ -45,10 +50,21 @@ int main(int argc, char* argv[]) {
   }
 
   // Search for the query and print results
-  auto results = indexer.search(query);
+  std::istringstream qs(query);
+  std::string term;
+  std::map<std::string, int> scores;
 
-  for (size_t i = 0; i < results.size(); i++)
-    std::cout << i + 1 << ". " << results[i].first << " (" << results[i].second << ")\n";
+  while (qs >> term) {
+    for (const auto& [file, count] : indexer.search(term))
+      scores[file] += count;
+  }
+
+  std::vector<std::pair<std::string, int>> ranked(scores.begin(), scores.end());
+  std::sort(ranked.begin(), ranked.end(),
+            [](const auto& a, const auto& b) { return a.second > b.second; });
+
+  for (size_t i = 0; i < ranked.size(); i++)
+    std::cout << i + 1 << ". " << ranked[i].first << " (" << ranked[i].second << ")\n";
 
   return 0;
 }
